@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Diário">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#2f4a3f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icone-180.png">
+<link rel="icon" type="image/png" href="icone-192.png">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self' blob:">
+<title>Diário de Classe</title>
+<link rel="stylesheet" href="fonts.css?v=1.12">
+<link rel="stylesheet" href="style.css?v=1.12">
+<link rel="stylesheet" href="android.css?v=1.12">
+<link rel="stylesheet" href="web.css?v=1.12">
+</head>
+<body>
+<header class="board">
+  <div class="wrap">
+    <div class="brand" data-act="ir" data-tab="inicio" title="Ir para o início">
+      <img id="brasaoTopo" class="brasao-topo" alt="Brasão da escola" hidden>
+      <div>
+        <h1>Diário de Classe</h1>
+        <p id="today">Ano letivo</p>
+      </div>
+    </div>
+    <div class="board-tools">
+      <label for="turmaSel">Turma:</label>
+      <select id="turmaSel" aria-label="Turma selecionada"></select>
+      <button class="hist" id="btnDesfazer" data-act="desfazer" disabled title="Nada para desfazer">↶ Desfazer</button>
+      <button class="hist" id="btnRefazer" data-act="refazer" disabled title="Nada para refazer">↷ Refazer</button>
+      <button class="hist" id="btnSync" data-act="g-agora" hidden>☁ Sincronizar</button>
+      <button class="sync" id="sync" data-act="painel-dados" title="Segurança dos dados"><i></i><span>Abrindo…</span></button>
+      <button class="perfil-btn" id="btnPerfil" data-act="perfil" title="Meu perfil"><span class="avatar-ini">+</span><span class="perfil-nome">Meu perfil</span></button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <nav class="tabs" role="tablist" id="tabs">
+    <button class="tab" role="tab" data-tab="inicio" style="--c: var(--tab0)">Início</button>
+    <button class="tab" role="tab" data-tab="turmas" style="--c: var(--tab1)">Turmas</button>
+    <button class="tab" role="tab" data-tab="alunos" style="--c: var(--tab2)">Alunos</button>
+    <button class="tab" role="tab" data-tab="chamada" style="--c: var(--tab0)">Chamada</button>
+    <button class="tab" role="tab" data-tab="atividades" style="--c: var(--tab3)">Atividades</button>
+    <button class="tab" role="tab" data-tab="notas" style="--c: var(--tab4)">Lançar notas</button>
+    <button class="tab" role="tab" data-tab="medias" style="--c: var(--tab5)">Médias e situação</button>
+    <button class="tab" role="tab" data-tab="boletim" style="--c: var(--tab6)">Boletim</button>
+  </nav>
+</div>
+<main class="wrap">
+  <section class="page" id="page"><div class="loading">Abrindo seu diário…</div></section>
+</main>
+<div id="modalRoot"></div>
+
+<script src="lib/jspdf.umd.min.js"></script>
+<script src="lib/xlsx.full.min.js"></script>
+<script src="plataforma-web.js?v=1.12"></script>
+<script src="plataforma-android.js?v=1.12"></script>
+<script src="app.js?v=1.12"></script>
+</body>
+</html>

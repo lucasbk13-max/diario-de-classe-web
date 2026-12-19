@@ -1,0 +1,48 @@
+/* Ajustes da tela para o celular (só no app Android) */
+html.android { -webkit-tap-highlight-color: transparent; }
+.android body { padding-top: env(safe-area-inset-top, 0px); }
+/* No celular não há pasta de backups para abrir; as cópias aparecem em "Restaurar cópia". */
+.android [data-act="bk-pasta"] { display: none; }
+
+@media (max-width: 760px) {
+  .board .wrap { padding-block: 12px 10px; gap: 8px; }
+  .brand h1 { font-size: 30px; }
+  .brand p { font-size: 15px; margin-top: 2px; }
+  .board-tools { width: 100%; gap: 6px; }
+  .board-tools label { display: none; }
+  .board select { flex: 1 1 100%; font-size: 15px; }
+  .hist { flex: 1 1 0; padding: 7px 6px; }
+  .sync { flex: 1 1 100%; justify-content: center; }
+  /* Perfil: só a foto, no canto da lousa, ao lado do nome do diário. */
+  .board .wrap { position: relative; }
+  .brand { padding-right: 52px; }
+  .perfil-btn { position: absolute; top: 12px; right: max(16px, env(safe-area-inset-right, 0px)); padding: 3px; }
+  .perfil-btn img, .perfil-btn .avatar-ini { width: 38px; height: 38px; }
+  .perfil-nome { display: none; }
+  /* Abas numa faixa que rola para o lado, em vez de três linhas. */
+  .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-top: 10px; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { flex: none; font-size: 17px; padding: 7px 13px 9px; }
+  .page { border-radius: 0 0 12px 12px; }
+  h2 { font-size: 27px; }
+  .lead { font-size: 14px; }
+  .hero { padding: 16px 18px; border-width: 6px; }
+  .hero-turma { width: 100%; }
+  .atalhos { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .atalho { font-size: 18px; padding: 14px 8px 12px; }
+  .home-cols { grid-template-columns: 1fr; }
+  .cols, .form-grid { grid-template-columns: 1fr; }
+  .grade { width: 58px; padding: 8px 4px; font-size: 16px; }
+  .input, select.input { font-size: 16px; padding: 10px; }
+  .btn { padding: 9px 14px; white-space: normal; text-align: center; max-width: 100%; }
+  th, td { padding: 6px 8px; }
+  .summary { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .aprovados { padding: 4px 10px 12px; }
+  .ap-grupo { padding: 8px; }
+  .sticky-note { padding: 10px 12px; }
+  .sticky-note b { font-size: 28px; }
+  .pend { flex-wrap: wrap; }
+  .pend-txt { flex: 1 1 calc(100% - 40px); }
+  .pend .btn { margin-left: 36px; }
+  .toast { bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+}
