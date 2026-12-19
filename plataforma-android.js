@@ -92,6 +92,8 @@ async function accessToken() {
     token = r.accessToken; tokenExpira = Date.now() + 50 * 60 * 1000;
     return token;
   } catch (e) {
+    // Versão web: a própria camada web explica o que fazer (e.renovar).
+    if (e && e.renovar) throw e;
     throw new Error('A conexão com o Google expirou. Abra Segurança dos dados, desconecte e conecte de novo.');
   }
 }

@@ -101,12 +101,91 @@ const ouvintes = { pause: [] };
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') ouvintes.pause.forEach(f => { try { f(); } catch (_) { /* ignora */ } }); });
 const App = { addListener(ev, fn) { if (ouvintes[ev]) ouvintes[ev].push(fn); return { remove() {} }; }, exitApp() {} };
 
-// Google Drive ainda não está ligado na versão web.
+/* ---------- login no Google (Drive) ----------
+   Usa o login do Google por redirecionamento (a página vai ao Google e volta), que funciona
+   no Safari e no app da Tela de Início do iPhone sem depender de janelas pop-up.
+   O ID abaixo é um "ID do cliente OAuth" do tipo Aplicativo da Web, do mesmo projeto do
+   Google Cloud do app Android: assim o Drive deixa a versão web ler o mesmo arquivo do diário. */
+const GOOGLE_CLIENT_ID = '1038206193382-25ndkjmbakihts7cgnt2273aucgtjdo2.apps.googleusercontent.com';
+const ESCOPO = 'https://www.googleapis.com/auth/drive.file openid email';
+const K_TOKEN = 'google-token-web', K_RETORNO = 'google-retorno-web', K_TENTOU = 'google-silencioso-tentado';
+const enderecoApp = () => location.origin + location.pathname.replace(/index\.html$/, '');
+const guardado = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (_) { return null; } };
+const guardar = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (_) { /* sem localStorage */ } };
+const tokenValido = () => { const t = guardado(K_TOKEN); return t && t.expira > Date.now() + 60000 ? t : null; };
+
+// Volta do Google: o token vem no endereço (#access_token=...).
+(() => {
+  if (!/(^#|&)(access_token|error)=/.test(location.hash)) return;
+  const p = new URLSearchParams(location.hash.slice(1)), ret = guardado(K_RETORNO) || {};
+  history.replaceState(null, '', location.pathname + location.search);
+  if (p.get('state') !== ret.state) return;
+  guardar(K_RETORNO, null);
+  if (p.get('access_token')) {
+    guardar(K_TOKEN, { token: p.get('access_token'), expira: Date.now() + (Number(p.get('expires_in')) || 3600) * 1000, email: ret.email || '' });
+    try { sessionStorage.removeItem(K_TENTOU); } catch (_) { /* ignora */ }
+    // Se a ida ao Google foi para conectar a conta, termina a conexão pela própria tela.
+    if (ret.motivo === 'conectar') window.__concluirConexaoGoogle = true;
+    if (ret.motivo === 'sincronizar') window.__sincronizarAoVoltar = true;
+  } else if (ret.motivo === 'conectar' && p.get('error') !== 'access_denied') {
+    window.__erroLoginGoogle = 'Não foi possível entrar no Google (' + p.get('error') + ').';
+  }
+})();
+
+function irAoGoogle(motivo, silencioso, email) {
+  const state = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  guardar(K_RETORNO, { state, motivo, email: email || '' });
+  const q = new URLSearchParams({ client_id: GOOGLE_CLIENT_ID, redirect_uri: enderecoApp(), response_type: 'token', scope: ESCOPO, state, include_granted_scopes: 'true' });
+  if (silencioso) q.set('prompt', 'none');
+  else if (!email) q.set('prompt', 'select_account consent');
+  if (email) q.set('login_hint', email);
+  location.assign('https://accounts.google.com/o/oauth2/v2/auth?' + q);
+}
+async function contaSalva() { try { return JSON.parse(await Filesystem.readFile({ path: 'google-conta.json', directory: 'DATA' }).then(r => r.data)); } catch (_) { return null; } }
+// Toque recente num botão de sincronizar: pode ir ao Google renovar o login.
+let ultimoToqueSync = 0;
+document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-act="g-agora"]')) ultimoToqueSync = Date.now(); }, true);
+
 const DriveAuth = {
-  disponivel: false,
-  async autorizar() { throw new Error('A conexão com o Google Drive ainda não está disponível na versão web.'); },
-  async descartarToken() {}
+  disponivel: !!GOOGLE_CLIENT_ID,
+  async autorizar({ interativo }) {
+    const t = tokenValido();
+    if (t) return { accessToken: t.token, email: t.email };
+    const conta = await contaSalva();
+    if (interativo || Date.now() - ultimoToqueSync < 4000) {
+      if (!navigator.onLine) throw new Error('Sem internet. Seus dados estão salvos neste aparelho e serão enviados na próxima sincronização.');
+      irAoGoogle(interativo ? 'conectar' : 'sincronizar', false, conta && conta.email);
+      return new Promise(() => {}); // a página vai ao Google e volta
+    }
+    const e = new Error('O login no Google venceu. Toque em Sincronizar para entrar de novo.'); e.renovar = true; throw e;
+  },
+  async descartarToken() { guardar(K_TOKEN, null); }
 };
+
+// Ao abrir o app conectado e com o login vencido, renova sozinho (uma vez por sessão, sem perguntar nada).
+if (GOOGLE_CLIENT_ID && !window.__concluirConexaoGoogle && !tokenValido()) {
+  let tentou = false; try { tentou = sessionStorage.getItem(K_TENTOU) === '1'; } catch (_) { /* ignora */ }
+  if (!tentou && navigator.onLine) contaSalva().then(c => {
+    if (!c) return;
+    try { sessionStorage.setItem(K_TENTOU, '1'); } catch (_) { /* ignora */ }
+    irAoGoogle('renovar', true, c.email);
+  });
+}
+// Depois de voltar do Google: termina a conexão ou a sincronização pedida.
+function quandoPronto(sel, fn, limite = 40) {
+  const el = document.querySelector(sel);
+  if (el) fn(el); else if (limite > 0) setTimeout(() => quandoPronto(sel, fn, limite - 1), 250);
+}
+window.addEventListener('load', () => {
+  if (window.__concluirConexaoGoogle) {
+    // Abre "Segurança dos dados" e toca em "Conectar": o login já está feito, então segue direto.
+    quandoPronto('#sync', b => { b.click(); quandoPronto('#gConectar', c => c.click()); });
+  } else if (window.__sincronizarAoVoltar) {
+    quandoPronto('#btnSync:not([hidden])', b => b.click());
+  } else if (window.__erroLoginGoogle) {
+    setTimeout(() => alert(window.__erroLoginGoogle), 500);
+  }
+});
 
 const plugins = { Filesystem, Share, App, DriveAuth };
 window.Capacitor = { registerPlugin: nome => plugins[nome] || {} };
